@@ -29,6 +29,17 @@ flowchart LR
 
 ---
 
+## Quick Start (For Anyone Running This Repo)
+
+> **Note:** `localhost:8000` always points to **your own computer** after you start the app. A live public URL will be added in **Week 4 (Auto-Deploy to the Cloud)**.
+
+```bash
+git clone https://github.com/srikhyathi/devdeploy.git
+cd devdeploy
+```
+
+---
+
 ## Run Locally (Without Docker)
 
 ```bash
