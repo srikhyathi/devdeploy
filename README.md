@@ -1,4 +1,4 @@
-# DevDeploy
+# DevDeploy: Automated Multi-Stage Docker & CI/CD Pipeline Hub
 
 ![Python](https://img.shields.io/badge/Python-3.12--slim-3776AB?logo=python&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-3.1-000000?logo=flask&logoColor=white)
