@@ -1,6 +1,6 @@
 # DevDeploy — Automated Multi-Stage Docker & CI/CD Pipeline Hub
 
-A clean, containerized Flask notes web application built for **Week 1: Git Basics & Your First Dockerfile** of the SkillMe DevOps / CI-CD Internship.
+A clean, containerized Flask notes web application built with Docker and Git.
 
 ---
 
