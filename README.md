@@ -1,106 +1,93 @@
-# DevDeploy — Automated Multi-Stage Docker & CI/CD Pipeline Hub
+# DevDeploy
 
-A clean, containerized Flask notes web application built with Docker and Git.
+![Python](https://img.shields.io/badge/Python-3.12--slim-3776AB?logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-3.1-000000?logo=flask&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)
+![Port](https://img.shields.io/badge/Port-8000-2ea44f)
+
+A lightweight, containerized **Flask Notes API** built with clean Git history and a slim Docker image.
 
 ---
 
-## Project Architecture & Flow
+## Architecture
 
 ```mermaid
 flowchart LR
-    A["Developer<br/>(app.py + requirements.txt)"] --> B["Git & GitHub<br/>(srikhyathi/devdeploy)"]
-    B --> C["Docker Build<br/>(python:3.12-slim)"]
-    C --> D["Docker Image<br/>(devdeploy)"]
-    D --> E["Running Container<br/>(0.0.0.0:8000)"]
-    E --> F["GET /<br/>Welcome Message"]
-    E --> G["GET /notes<br/>In-Memory Notes"]
-    E --> H["GET /health<br/>status: ok"]
+    Code["app.py<br/>Flask API"] --> Image["Docker Image<br/>python:3.12-slim"]
+    Image --> Container["Container<br/>0.0.0.0:8000"]
+    Container --> Root["GET /<br/>Welcome"]
+    Container --> Notes["GET /notes<br/>Notes List"]
+    Container --> Health["GET /health<br/>Health Check"]
 ```
 
 ---
 
-## API Routes
+## Endpoints
 
-| Method | Endpoint | Response | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/` | `200 OK` JSON | Welcome message & list of available routes |
-| `GET` | `/notes` | `200 OK` JSON | Returns the in-memory list of notes |
-| `GET` | `/health` | `200 OK` JSON | Returns `{"status": "ok"}` |
+| Method | Route | Example Response |
+| :--- | :--- | :--- |
+| `GET` | `/` | `{"message": "Welcome to DevDeploy: ...", "routes": ["/", "/notes", "/health"]}` |
+| `GET` | `/notes` | `{"notes": [{"id": 1, "title": "...", "content": "..."}]}` |
+| `GET` | `/health` | `{"status": "ok"}` |
 
 ---
 
-## Quick Start (For Anyone Running This Repo)
-
-> **Note:** `localhost:8000` always points to **your own computer** after you start the app. A live public URL will be added in **Week 4 (Auto-Deploy to the Cloud)**.
+## Run with Docker
 
 ```bash
 git clone https://github.com/srikhyathi/devdeploy.git
 cd devdeploy
-```
 
----
-
-## Run Locally (Without Docker)
-
-```bash
-# 1. Create and activate a virtual environment
-python -m venv .venv
-.venv\Scripts\activate       # Windows (PowerShell)
-# source .venv/bin/activate  # macOS / Linux
-
-# 2. Install dependencies
-pip install -r requirements.txt
-
-# 3. Start the Flask server
-python app.py
-```
-
-Open in your browser:
-- http://localhost:8000/
-- http://localhost:8000/notes
-- http://localhost:8000/health
-
----
-
-## Build & Run with Docker
-
-```bash
-# 1. Build the Docker image
 docker build -t devdeploy .
-
-# 2. Run the container (foreground)
 docker run -p 8000:8000 devdeploy
+```
 
-# 3. Run in the background (detached) and check logs
+Check container logs:
+
+```bash
 docker run -d -p 8000:8000 --name devdeploy-app devdeploy
 docker logs devdeploy-app
+```
 
-# 4. Stop and remove the container
+Stop & remove:
+
+```bash
 docker stop devdeploy-app && docker rm devdeploy-app
 ```
 
 ---
 
-## Stretch Goal: Slim Base Image
-
-This project's `Dockerfile` uses `python:3.12-slim` instead of the full `python:3.12` image and copies `requirements.txt` before `app.py` to leverage Docker layer caching for faster rebuilds.
-
-Compare image sizes with:
+## Run Locally (Python)
 
 ```bash
-docker images devdeploy
+python -m venv .venv
+.venv\Scripts\activate      # Windows
+# source .venv/bin/activate # macOS / Linux
+
+pip install -r requirements.txt
+python app.py
 ```
+
+Open: `http://localhost:8000/` · `/notes` · `/health`
 
 ---
 
-## Project Structure
+## Optimization
+
+* Uses **`python:3.12-slim`** base image for a smaller footprint.
+* Installs **`requirements.txt` before copying `app.py`** to leverage Docker layer caching.
+* Check image size: `docker images devdeploy`
+
+---
+
+## Structure
 
 ```text
 devdeploy/
-├── app.py              # Flask web app (/, /notes, /health)
-├── requirements.txt    # Pinned Python dependencies (Flask)
-├── Dockerfile          # Slim container definition (python:3.12-slim)
-├── .dockerignore       # Excludes unnecessary files from build context
-├── .gitignore          # Excludes venv, cache, and secrets from Git
-└── README.md           # Documentation & architecture flowchart
+├── app.py            # Flask routes (/, /notes, /health)
+├── requirements.txt  # Pinned dependencies
+├── Dockerfile        # Slim container image
+├── .dockerignore     # Build context exclusions
+├── .gitignore        # Git exclusions
+└── README.md         # Documentation
 ```
