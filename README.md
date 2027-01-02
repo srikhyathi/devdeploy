@@ -2,10 +2,11 @@
 
 ![Python](https://img.shields.io/badge/Python-3.12--slim-3776AB?logo=python&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-3.1-000000?logo=flask&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16--alpine-4169E1?logo=postgresql&logoColor=white)
+![Docker Compose](https://img.shields.io/badge/Docker%20Compose-Ready-2496ED?logo=docker&logoColor=white)
 ![Port](https://img.shields.io/badge/Port-8000-2ea44f)
 
-A lightweight, containerized **Flask Notes API** built with clean Git history and a slim Docker image.
+A containerized **Flask Notes API + PostgreSQL** stack orchestrated with **Docker Compose**, persistent named volumes, startup retry logic, and health checks.
 
 ---
 
@@ -13,70 +14,89 @@ A lightweight, containerized **Flask Notes API** built with clean Git history an
 
 ```mermaid
 flowchart LR
-    Code["app.py<br/>Flask API"] --> Image["Docker Image<br/>python:3.12-slim"]
-    Image --> Container["Container<br/>0.0.0.0:8000"]
-    Container --> Root["GET /<br/>Welcome"]
-    Container --> Notes["GET /notes<br/>Notes List"]
-    Container --> Health["GET /health<br/>Health Check"]
+    Client["Client<br/>(curl / Browser / Postman)"] -->|":8000"| App["app Service<br/>Flask API (python:3.12-slim)"]
+    App -->|"Compose Network<br/>host: db:5432"| DB["db Service<br/>PostgreSQL 16-alpine"]
+    DB --> Vol[("Named Volume<br/>postgres_data")]
+    Env[".env<br/>(gitignored)"] -.->|"DATABASE_URL &<br/>POSTGRES_*"| App
+    Env -.-> DB
 ```
 
 ---
 
-## Endpoints
+## Services
 
-| Method | Route | Example Response |
+| Service | Image / Build | Purpose |
 | :--- | :--- | :--- |
-| `GET` | `/` | `{"message": "Welcome to DevDeploy: ...", "routes": ["/", "/notes", "/health"]}` |
-| `GET` | `/notes` | `{"notes": [{"id": 1, "title": "...", "content": "..."}]}` |
-| `GET` | `/health` | `{"status": "ok"}` |
+| **`app`** | Built from `Dockerfile` (`python:3.12-slim`) | Flask REST API exposing `/`, `/notes` (`GET`/`POST`), and `/health`. Reads `DATABASE_URL`, auto-creates the `notes` table on startup with retry logic, and waits for `db` to be healthy. |
+| **`db`** | `postgres:16-alpine` | PostgreSQL database storing notes persistently inside the named volume `postgres_data`, with a `pg_isready` healthcheck. |
 
 ---
 
-## Run with Docker
+## API Endpoints
+
+| Method | Route | Description |
+| :--- | :--- | :--- |
+| `GET` | `/` | Welcome message and available routes |
+| `GET` | `/notes` | Returns all notes stored in PostgreSQL |
+| `POST` | `/notes` | Creates a new note (`{"title": "...", "content": "..."}`) |
+| `GET` | `/health` | Returns `{"status": "ok"}` |
+
+---
+
+## Run with Docker Compose
+
+### 1. Clone & configure environment
 
 ```bash
 git clone https://github.com/srikhyathi/devdeploy.git
 cd devdeploy
 
-docker build -t devdeploy .
-docker run -p 8000:8000 devdeploy
+cp .env.example .env
+# Edit .env with your own local password before starting
 ```
 
-Check container logs:
+> **Security:** `.env` is listed in `.gitignore` and is **never** committed to Git. Only `.env.example` is tracked.
+
+### 2. Start both services
 
 ```bash
-docker run -d -p 8000:8000 --name devdeploy-app devdeploy
-docker logs devdeploy-app
+docker compose up --build
 ```
 
-Stop & remove:
+*(Add `-d` to run in the background: `docker compose up --build -d`)*
+
+### 3. Test creating & reading notes
 
 ```bash
-docker stop devdeploy-app && docker rm devdeploy-app
+# Create a note
+curl -X POST http://localhost:8000/notes \
+  -H "Content-Type: application/json" \
+  -d '{"title":"First DB Note","content":"Saved in PostgreSQL!"}'
+
+# Read all notes
+curl http://localhost:8000/notes
+
+# Health check
+curl http://localhost:8000/health
 ```
 
----
-
-## Run Locally (Python)
+### 4. Verify persistence across restarts
 
 ```bash
-python -m venv .venv
-.venv\Scripts\activate      # Windows
-# source .venv/bin/activate # macOS / Linux
-
-pip install -r requirements.txt
-python app.py
+docker compose down
+docker compose up -d
+curl http://localhost:8000/notes   # Your note is still there!
 ```
 
-Open: `http://localhost:8000/` · `/notes` · `/health`
+### 5. Useful commands
 
----
-
-## Optimization
-
-* Uses **`python:3.12-slim`** base image for a smaller footprint.
-* Installs **`requirements.txt` before copying `app.py`** to leverage Docker layer caching.
-* Check image size: `docker images devdeploy`
+```bash
+docker compose logs app    # View Flask API logs
+docker compose logs db     # View PostgreSQL logs
+docker compose ps          # Check service health & ports
+docker compose down        # Stop containers (KEEPS database volume)
+docker compose down -v     # Stop containers AND DELETE database volume (wipes data!)
+```
 
 ---
 
@@ -84,10 +104,12 @@ Open: `http://localhost:8000/` · `/notes` · `/health`
 
 ```text
 devdeploy/
-├── app.py            # Flask routes (/, /notes, /health)
-├── requirements.txt  # Pinned dependencies
-├── Dockerfile        # Slim container image
-├── .dockerignore     # Build context exclusions
-├── .gitignore        # Git exclusions
-└── README.md         # Documentation
+├── app.py               # Flask API + PostgreSQL init & startup retries
+├── requirements.txt     # Flask + psycopg2-binary
+├── Dockerfile           # Slim container image (python:3.12-slim)
+├── docker-compose.yml   # app + db services, named volume, healthcheck
+├── .env.example         # Safe template for environment variables
+├── .dockerignore        # Build context exclusions
+├── .gitignore           # Excludes .env, venv, and cache files
+└── README.md            # Documentation & architecture diagram
 ```
